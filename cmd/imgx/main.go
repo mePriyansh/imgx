@@ -42,9 +42,16 @@ func main() {
 		var cfg Config
 		// flag set to make it possible to only use the flag that are defined in main func and --max-size as text in struct
 		analyzeCmd := flag.NewFlagSet("analyze", flag.ExitOnError)
+		// update so that the flag is stored as stdout
+		analyzeCmd.SetOutput(os.Stdout)
 		// variables for Analyze Cmd
 		cfg.Image = os.Args[2]
 		analyzeCmd.StringVar(&cfg.MaxSize, "max-size", "", "To define the max size")
+		//check if Args[2] is -h or --help
+		if (os.Args[2] == "-h") || (os.Args[2] == "--help") {
+			// if it is then parse from Args[2:]
+			analyzeCmd.Parse(os.Args[2:])
+		}
 		// parse Args[3:] to feed the print
 		analyzeCmd.Parse(os.Args[3:])
 		// print image name and maz-size and exit 0
