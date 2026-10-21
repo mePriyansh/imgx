@@ -76,7 +76,13 @@ func main() {
 		}
 		// parse Args[3:] to feed the print
 		analyzeCmd.Parse(os.Args[3:])
-		// print image name and maz-size and exit 0
+		// find if any extra-word is there that is not a flag and stderr with extra word and exit 1
+		unsedVal := analyzeCmd.Args()
+		if len(unsedVal) > 0 {
+			fmt.Fprintln(os.Stderr, "unexpected word after the image:", unsedVal[0], "(only flags may follow it)")
+			os.Exit(1)
+		}
+		// print max-size and exit 0
 		fmt.Println("Max Size:", cfg.MaxSize)
 		// print name and tag
 		fmt.Println("Name:", cfg.Name)
