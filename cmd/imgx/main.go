@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 // Struct to handle the image and max-size text
@@ -51,6 +52,12 @@ func main() {
 		if (os.Args[2] == "-h") || (os.Args[2] == "--help") {
 			// if it is then parse from Args[2:]
 			analyzeCmd.Parse(os.Args[2:])
+		}
+		// check if Args[2] starts with -
+		if strings.HasPrefix(os.Args[2], "-") {
+			// exit 1 and print please provide a valid image
+			fmt.Fprintln(os.Stderr, "Please provide a valid image")
+			os.Exit(1)
 		}
 		// parse Args[3:] to feed the print
 		analyzeCmd.Parse(os.Args[3:])
