@@ -10,7 +10,7 @@ import (
 
 // Struct to handle the image and max-size text
 type Config struct {
-	Image, MaxSize string
+	Image, MaxSize, Name, Tag string
 }
 
 // usage function taking writer - caller picks stderr or stdout
@@ -39,7 +39,6 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Image needed, Please give an image to check")
 			os.Exit(1)
 		}
-
 		var cfg Config
 		// flag set to make it possible to only use the flag that are defined in main func and --max-size as text in struct
 		analyzeCmd := flag.NewFlagSet("analyze", flag.ExitOnError)
@@ -59,12 +58,31 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Please provide a valid image")
 			os.Exit(1)
 		}
+		// check where the last colon is and then
+		colonLoc := strings.LastIndex(os.Args[2], ":")
+		colonVal := os.Args[2][colonLoc+1:]
+		// no colon then all name and no tag which is not a bug as its tag will be added as latest later
+		if colonLoc == -1 {
+			cfg.Name = os.Args[2]
+		} else {
+			// if there is / then all the value is just name and no tag is there
+			if strings.Contains(colonVal, "/") {
+				cfg.Name = os.Args[2]
+			} else {
+				// if there is no / after colon then after colon is tag and before is name so name then tag
+				cfg.Name = os.Args[2][0:colonLoc]
+				cfg.Tag = os.Args[2][colonLoc+1:]
+			}
+		}
 		// parse Args[3:] to feed the print
 		analyzeCmd.Parse(os.Args[3:])
 		// print image name and maz-size and exit 0
-		fmt.Println("Image Name:", cfg.Image)
 		fmt.Println("Max Size:", cfg.MaxSize)
-		// case --help
+		// print name and tag
+		fmt.Println("Name:", cfg.Name)
+		fmt.Println("Tag:", cfg.Tag)
+
+	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
 		usage(os.Stdout)
