@@ -92,7 +92,7 @@ func main() {
 		} else {
 			var unitVar int64 = 1
 			var cutoffVal string = cfg.MaxSize
-			// define var fraction =0 and divisor = 1
+			// define var fraction =0 and divisor = 1 as without . the formula will be still applicable
 			var fraction int64 = 0
 			var divisor int64 = 1
 			// check if there is any suffix store the unit in a variable and if its there cut it
@@ -112,29 +112,30 @@ func main() {
 				cutoffVal = strings.TrimSuffix(cutoffVal, "GB")
 			}
 			if strings.HasSuffix(cutoffVal, "GiB") {
-				// if unit is GiB then unit =1024 x1024
+				// if unit is GiB then unit =1024 x1024x 1024
 				unitVar = 1024 * 1024 * 1024
 				cutoffVal = strings.TrimSuffix(cutoffVal, "GiB")
 			}
-			// keep whole as cutoff value
-			// split cutoff into whole and fraction by finding location of
+			// split cutoff into whole and fraction by using Cut which will consider words before . as whole and after as fraction
 			wholeVal, fracText, cutVal := strings.Cut(cutoffVal, ".")
+			// no dot means an empty fraction, and ParseInt fails on empty textn
 			if cutVal {
 				var fractionErr error
+				// use = as := will lead to shadowing and create new fraction inside if{}
 				fraction, fractionErr = strconv.ParseInt(fracText, 10, 64)
 				if fractionErr != nil {
 					fmt.Fprintln(os.Stderr, "Error in Fraction conversion:", fractionErr)
 					os.Exit(1)
 				}
 			}
-			// parse float what is left and if error then stderr with exit 1
+			// parse int what is left and if error then stderr with exit 1
 			byteInt, byteErr := strconv.ParseInt(wholeVal, 10, 64)
-			//round up after multiplying
+			// use loop to multiply divisor by 10 for each digit in fraction
 			for i := 0; i < len(fracText); i++ {
 				divisor = divisor * 10
 			}
+			// multiply before divide as divide will lose the value for some values like 5/10 will be 0
 			cfg.Bytesval = (byteInt * unitVar) + (fraction * unitVar / divisor)
-			// convert to int64 to match byteval
 			if byteErr != nil {
 				// if anything else then it fails with stderr and exit
 				fmt.Fprintln(os.Stderr, "Please provide a valid --max-size value")
