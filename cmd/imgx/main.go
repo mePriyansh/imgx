@@ -134,8 +134,13 @@ func main() {
 			for i := 0; i < len(fracText); i++ {
 				divisor = divisor * 10
 			}
+			// check if remainder is there and if it is then BytesVal+1 else as it is
+			remainderVal := fraction * unitVar % divisor
 			// multiply before divide as divide will lose the value for some values like 5/10 will be 0
 			cfg.Bytesval = (byteInt * unitVar) + (fraction * unitVar / divisor)
+			if remainderVal > 0 {
+				cfg.Bytesval = cfg.Bytesval + 1
+			}
 			if byteErr != nil {
 				// if anything else then it fails with stderr and exit
 				fmt.Fprintln(os.Stderr, "Please provide a valid --max-size value")
