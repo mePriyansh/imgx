@@ -95,6 +95,11 @@ func main() {
 			// define var fraction =0 and divisor = 1 as without . the formula will be still applicable
 			var fraction int64 = 0
 			var divisor int64 = 1
+			// check whether the string contains any - and if does then stderr and exit 1
+			if strings.Contains(cutoffVal, "-") {
+				fmt.Fprintln(os.Stderr, "Error: The max-size value contains -")
+				os.Exit(1)
+			}
 			// check if there is any suffix store the unit in a variable and if its there cut it
 			if strings.HasSuffix(cutoffVal, "MB") {
 				// if unit is MB then unit =1000 x1000
