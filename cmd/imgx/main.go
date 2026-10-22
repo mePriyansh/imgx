@@ -90,9 +90,32 @@ func main() {
 		if len(cfg.MaxSize) == 0 {
 			cfg.Bytesval = math.MaxInt64
 		} else {
-			// if just a number is given, bytes = that number
-			byteInt, byteErr := strconv.ParseInt(cfg.MaxSize, 10, 64)
-			cfg.Bytesval = byteInt
+			var unitVar int64 = 1
+			var cutoffVal string = cfg.MaxSize
+			// check if there is any suffix store the unit in a variable and if its there cut it
+			if strings.HasSuffix(cutoffVal, "MB") {
+				// if unit is MB then unit =1000 x1000
+				unitVar = 1000 * 1000
+				cutoffVal = strings.TrimSuffix(cutoffVal, "MB")
+			}
+			if strings.HasSuffix(cutoffVal, "MiB") {
+				// if unit is MiB then unit =1024 x1024
+				unitVar = 1024 * 1024
+				cutoffVal = strings.TrimSuffix(cutoffVal, "MiB")
+			}
+			if strings.HasSuffix(cutoffVal, "GB") {
+				// if unit is GB then unit =1000 x1000 x 1000
+				unitVar = 1000 * 1000 * 1000
+				cutoffVal = strings.TrimSuffix(cutoffVal, "GB")
+			}
+			if strings.HasSuffix(cutoffVal, "GiB") {
+				// if unit is GiB then unit =1024 x1024
+				unitVar = 1024 * 1024 * 1024
+				cutoffVal = strings.TrimSuffix(cutoffVal, "GiB")
+			}
+			// parse int what is left and if error then stderr with exit 1
+			byteInt, byteErr := strconv.ParseInt(cutoffVal, 10, 64)
+			cfg.Bytesval = byteInt * unitVar
 			if byteErr != nil {
 				// if anything else then it fails with stderr and exit
 				fmt.Fprintln(os.Stderr, "Please provide a valid --max-size value")
