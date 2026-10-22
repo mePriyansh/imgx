@@ -4,13 +4,17 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
+	"strconv"
 	"strings"
 )
 
 // Struct to handle the image and max-size text
 type Config struct {
 	Image, MaxSize, Name, Tag string
+	// add bytes field of type int64 to store bytes
+	Bytesval int64
 }
 
 // usage function taking writer - caller picks stderr or stdout
@@ -82,11 +86,26 @@ func main() {
 			fmt.Fprintln(os.Stderr, "unexpected word after the image:", unsedVal[0], "(only flags may follow it)")
 			os.Exit(1)
 		}
+		// check if max-size is empty then the value is max of int64
+		if len(cfg.MaxSize) == 0 {
+			cfg.Bytesval = math.MaxInt64
+		} else {
+			// if just a number is given, bytes = that number
+			byteInt, byteErr := strconv.ParseInt(cfg.MaxSize, 10, 64)
+			cfg.Bytesval = byteInt
+			if byteErr != nil {
+				// if anything else then it fails with stderr and exit
+				fmt.Fprintln(os.Stderr, "Please provide a valid --max-size value")
+				os.Exit(1)
+			}
+		}
 		// print max-size and exit 0
 		fmt.Println("Max Size:", cfg.MaxSize)
 		// print name and tag
 		fmt.Println("Name:", cfg.Name)
 		fmt.Println("Tag:", cfg.Tag)
+		// print the bytes value
+		fmt.Println("Bytes Value:", cfg.Bytesval)
 
 	// case --help
 	case "--help":
