@@ -92,6 +92,9 @@ func main() {
 		} else {
 			var unitVar int64 = 1
 			var cutoffVal string = cfg.MaxSize
+			// define var fraction =0 and divisor = 1
+			var fraction int64 = 0
+			var divisor int64 = 1
 			// check if there is any suffix store the unit in a variable and if its there cut it
 			if strings.HasSuffix(cutoffVal, "MB") {
 				// if unit is MB then unit =1000 x1000
@@ -113,9 +116,25 @@ func main() {
 				unitVar = 1024 * 1024 * 1024
 				cutoffVal = strings.TrimSuffix(cutoffVal, "GiB")
 			}
-			// parse int what is left and if error then stderr with exit 1
-			byteInt, byteErr := strconv.ParseInt(cutoffVal, 10, 64)
-			cfg.Bytesval = byteInt * unitVar
+			// keep whole as cutoff value
+			// split cutoff into whole and fraction by finding location of
+			wholeVal, fracText, cutVal := strings.Cut(cutoffVal, ".")
+			if cutVal {
+				var fractionErr error
+				fraction, fractionErr = strconv.ParseInt(fracText, 10, 64)
+				if fractionErr != nil {
+					fmt.Fprintln(os.Stderr, "Error in Fraction conversion:", fractionErr)
+					os.Exit(1)
+				}
+			}
+			// parse float what is left and if error then stderr with exit 1
+			byteInt, byteErr := strconv.ParseInt(wholeVal, 10, 64)
+			//round up after multiplying
+			for i := 0; i < len(fracText); i++ {
+				divisor = divisor * 10
+			}
+			cfg.Bytesval = (byteInt * unitVar) + (fraction * unitVar / divisor)
+			// convert to int64 to match byteval
 			if byteErr != nil {
 				// if anything else then it fails with stderr and exit
 				fmt.Fprintln(os.Stderr, "Please provide a valid --max-size value")
