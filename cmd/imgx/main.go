@@ -135,15 +135,38 @@ func main() {
 			}
 			// parse int what is left and if error then stderr with exit 1
 			byteInt, byteErr := strconv.ParseInt(wholeVal, 10, 64)
+			// check if whole > biggest / unit           ->  reject stderr and exit 1
+			if byteInt > math.MaxInt64/unitVar {
+				fmt.Fprintln(os.Stderr, "--max-size value is too large")
+				os.Exit(1)
+			}
+			// check if fraction > biggest / unit        ->  reject stderr and exit 1
+			if fraction > math.MaxInt64/unitVar {
+				fmt.Fprintln(os.Stderr, "--max-size value is too large")
+				os.Exit(1)
+			}
 			// use loop to multiply divisor by 10 for each digit in fraction
 			for i := 0; i < len(fracText); i++ {
 				divisor = divisor * 10
 			}
+			// if a = whole x unit,  b = fraction x unit / divisor then
+			wholeUnit := byteInt * unitVar
+			fracUnit := fraction * unitVar / divisor
+			// check a > biggest - b                  ->  reject stderr and exit 1
+			if wholeUnit > math.MaxInt64-fracUnit {
+				fmt.Fprintln(os.Stderr, "--max-size value is too large")
+				os.Exit(1)
+			}
 			// check if remainder is there and if it is then BytesVal+1 else as it is
 			remainderVal := fraction * unitVar % divisor
 			// multiply before divide as divide will lose the value for some values like 5/10 will be 0
-			cfg.Bytesval = (byteInt * unitVar) + (fraction * unitVar / divisor)
+			cfg.Bytesval = wholeUnit + fracUnit
 			if remainderVal > 0 {
+				// check if  bytes > biggest - 1  -> stderr reject and exit 1
+				if cfg.Bytesval > math.MaxInt64-1 {
+					fmt.Fprintln(os.Stderr, "--max-size value is too large")
+					os.Exit(1)
+				}
 				cfg.Bytesval = cfg.Bytesval + 1
 			}
 			if byteErr != nil {
