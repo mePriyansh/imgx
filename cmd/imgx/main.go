@@ -12,7 +12,7 @@ import (
 
 // Struct to handle the image and max-size text
 type Config struct {
-	Image, MaxSize, Name, Tag string
+	Image, MaxSize, Name, Tag, Registry, Repository, Host string
 	// add bytes field of type int64 to store bytes
 	Bytesval int64
 }
@@ -175,11 +175,46 @@ func main() {
 				os.Exit(1)
 			}
 		}
+		// cut cfg.Name at first /
+		beforeSlash, afterSlash, hasSlash := strings.Cut(cfg.Name, "/")
+		// No / then the registry is docker.io and repo is whole name
+		if !hasSlash {
+			cfg.Registry = "docker.io"
+			cfg.Repository = cfg.Name
+		} else {
+			// A / and first part has . or : or localhost that part is registry and rest is repository
+			if strings.Contains(beforeSlash, ".") || strings.Contains(beforeSlash, ":") || beforeSlash == "localhost" {
+				cfg.Registry = beforeSlash
+				cfg.Repository = afterSlash
+			} else {
+				// A / but first part test fails then registry is docker.io and repo is whole name
+				cfg.Registry = "docker.io"
+				cfg.Repository = cfg.Name
+			}
+		}
+		if cfg.Registry == "docker.io" && !strings.Contains(cfg.Repository, "/") {
+			// Registry docker.io and no / in repo: use library/ in front
+			cfg.Repository = "library/" + cfg.Repository
+		}
+		if cfg.Tag == "" {
+			// if tag empty then use latest
+			cfg.Tag = "latest"
+		}
+		if cfg.Registry == "docker.io" {
+			// if registry is docker.io then API is registry-1.docker.io and for all other same as registry
+			cfg.Host = "registry-1.docker.io"
+		} else {
+			cfg.Host = cfg.Registry
+		}
 		// print max-size and exit 0
 		fmt.Println("Max Size:", cfg.MaxSize)
-		// print name and tag
+
+		// print name, registry, repo, tag and host
 		fmt.Println("Name:", cfg.Name)
+		fmt.Println("Registry:", cfg.Registry)
+		fmt.Println("Repository:", cfg.Repository)
 		fmt.Println("Tag:", cfg.Tag)
+		fmt.Println("Host:", cfg.Host)
 		// print the bytes value
 		fmt.Println("Bytes Value:", cfg.Bytesval)
 
