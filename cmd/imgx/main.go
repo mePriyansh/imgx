@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -206,15 +207,28 @@ func main() {
 		} else {
 			cfg.Host = cfg.Registry
 		}
+
+		// build the url: https:// + host + /v2/ + repository + /manifests/ + tag
+		requestURL := "https://" + cfg.Host + "/v2/" + cfg.Repository + "/manifests/" + cfg.Tag
+		// send a request to url
+		reqResp, reqErr := http.Get(requestURL)
+		//if an error, nothing answered then stderr and exit 1 with message naming registry
+		if reqErr != nil {
+			fmt.Fprintln(os.Stderr, "Cannot reach registry", cfg.Registry, "Error:", reqErr)
+			os.Exit(1)
+		}
+		// no error then arrange for response body to be closed
+		defer reqResp.Body.Close()
 		// print max-size and exit 0
 		fmt.Println("Max Size:", cfg.MaxSize)
-
 		// print name, registry, repo, tag and host
 		fmt.Println("Name:", cfg.Name)
 		fmt.Println("Registry:", cfg.Registry)
 		fmt.Println("Repository:", cfg.Repository)
 		fmt.Println("Tag:", cfg.Tag)
 		fmt.Println("Host:", cfg.Host)
+		// print the response status
+		fmt.Println("Response Status:", reqResp.StatusCode)
 		// print the bytes value
 		fmt.Println("Bytes Value:", cfg.Bytesval)
 
