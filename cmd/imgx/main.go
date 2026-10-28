@@ -13,7 +13,7 @@ import (
 
 // Struct to handle the image and max-size text
 type Config struct {
-	Image, MaxSize, Name, Tag, Registry, Repository, Host string
+	Image, MaxSize, Name, Tag, Registry, Repository, Host, Realm, Service, Scope string
 	// add bytes field of type int64 to store bytes
 	Bytesval int64
 }
@@ -231,6 +231,31 @@ func main() {
 		fmt.Println("Response Status:", reqResp.StatusCode)
 		// print the bytes value
 		fmt.Println("Bytes Value:", cfg.Bytesval)
+		// Read the www-authenticate header from response
+		authVal := reqResp.Header.Get("www-authenticate")
+		// Remove Bearer from front
+		authTrim := strings.TrimPrefix(authVal, "Bearer ")
+		// Split at every commas
+		authComma := strings.Split(authTrim, ",")
+		for _, authEq := range authComma {
+			// For each piece cut at = in a loop
+			beforeEq, afterEq, _ := strings.Cut(authEq, "=")
+			// Trim the quotes from value
+			afterEq = strings.Trim(afterEq, "\"")
+			// Name decides the field realm -> Realm, service -> Service and scope -> Scope and store in 3 variable
+			switch beforeEq {
+			case "realm":
+				cfg.Realm = afterEq
+			case "service":
+				cfg.Service = afterEq
+			case "scope":
+				cfg.Scope = afterEq
+			}
+		}
+		// Print three values
+		fmt.Println("Realm:", cfg.Realm)
+		fmt.Println("Service:", cfg.Service)
+		fmt.Println("Scope:", cfg.Scope)
 
 	// case --help
 	case "--help":
