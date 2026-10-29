@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -16,6 +17,11 @@ type Config struct {
 	Image, MaxSize, Name, Tag, Registry, Repository, Host, Realm, Service, Scope string
 	// add bytes field of type int64 to store bytes
 	Bytesval int64
+}
+
+// Struct to handle Token
+type TokenResponse struct {
+	Token string `json:"token"`
 }
 
 // usage function taking writer - caller picks stderr or stdout
@@ -277,6 +283,17 @@ func main() {
 		// Print the body
 		fmt.Println("Body:", string(secBody))
 
+		// create an token variable
+		var tokVal TokenResponse
+		// decode body bytes into &variable and check error
+		jsonErr := json.Unmarshal(secBody, &tokVal)
+		// if error then stderr and exit 1
+		if jsonErr != nil {
+			fmt.Fprintln(os.Stderr, "JSON conversion failed due to", jsonErr)
+			os.Exit(1)
+		}
+		// else print the token
+		fmt.Println("Token:", tokVal.Token)
 	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
