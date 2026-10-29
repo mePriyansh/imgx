@@ -257,6 +257,26 @@ func main() {
 		fmt.Println("Service:", cfg.Service)
 		fmt.Println("Scope:", cfg.Scope)
 
+		// Build the URL:realm + `?service=` + service + `&scope=` + scope
+		secURL := cfg.Realm + "?service=" + cfg.Service + "&scope=" + cfg.Scope
+		// Send request to the URL
+		secResp, secErr := http.Get(secURL)
+		if secErr != nil {
+			// if error then stderr with realm as message and exit 1
+			fmt.Fprintln(os.Stderr, "Cannot reach", cfg.Realm, "Error:", secErr)
+			os.Exit(1)
+		}
+		// if no error then arrange the body to be closed
+		defer secResp.Body.Close()
+		// Read whole body as text
+		secBody, secBodErr := io.ReadAll(secResp.Body)
+		if secBodErr != nil {
+			fmt.Fprintln(os.Stderr, "Reading body failed due to", secBodErr)
+			os.Exit(1)
+		}
+		// Print the body
+		fmt.Println("Body:", string(secBody))
+
 	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
