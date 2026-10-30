@@ -232,9 +232,6 @@ func main() {
 		fmt.Println("Registry:", cfg.Registry)
 		fmt.Println("Repository:", cfg.Repository)
 		fmt.Println("Tag:", cfg.Tag)
-		fmt.Println("Host:", cfg.Host)
-		// print the response status
-		fmt.Println("Response Status:", reqResp.StatusCode)
 		// print the bytes value
 		fmt.Println("Bytes Value:", cfg.Bytesval)
 		// Read the www-authenticate header from response
@@ -258,11 +255,6 @@ func main() {
 				cfg.Scope = afterEq
 			}
 		}
-		// Print three values
-		fmt.Println("Realm:", cfg.Realm)
-		fmt.Println("Service:", cfg.Service)
-		fmt.Println("Scope:", cfg.Scope)
-
 		// Build the URL:realm + `?service=` + service + `&scope=` + scope
 		secURL := cfg.Realm + "?service=" + cfg.Service + "&scope=" + cfg.Scope
 		// Send request to the URL
@@ -280,8 +272,6 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Reading body failed due to", secBodErr)
 			os.Exit(1)
 		}
-		// Print the body
-		fmt.Println("Body:", string(secBody))
 		// create an token variable
 		var tokVal TokenResponse
 		// decode body bytes into &variable and check error
@@ -291,8 +281,6 @@ func main() {
 			fmt.Fprintln(os.Stderr, "JSON conversion failed due to", jsonErr)
 			os.Exit(1)
 		}
-		// else print the token
-		fmt.Println("Token:", tokVal.Token)
 		// build get request with request Url
 		trip3Req, trip3Err := http.NewRequest("GET", requestURL, nil)
 		if trip3Err != nil {
@@ -313,7 +301,6 @@ func main() {
 		defer trip3Resp.Body.Close()
 		// print the status
 		statusCode := trip3Resp.StatusCode
-		fmt.Println("Status Code of third trip:", statusCode)
 		switch statusCode {
 		// check if status is 404 or Status Not Found then image and tag not found stderr and exit 1
 		case 404:
@@ -325,13 +312,13 @@ func main() {
 			os.Exit(1)
 		// any other status other than 200 then a message with status code and stderr and exit 1
 		case 200:
-			// fmt.Println("Success: Carry on to digest")
+			// Success: Carry on to digest
 		default:
 			fmt.Fprintln(os.Stderr, "Error due to", statusCode)
 			os.Exit(1)
 		}
 		// read docker-content-digest with Header.Get and print it
-		fmt.Println("Docker-Content-Digest", trip3Resp.Header.Get("docker-content-digest"))
+		fmt.Println("Docker-Content-Digest:", trip3Resp.Header.Get("docker-content-digest"))
 	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
