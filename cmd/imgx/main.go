@@ -312,7 +312,24 @@ func main() {
 		// no error then defer body close
 		defer trip3Resp.Body.Close()
 		// print the status
-		fmt.Println("Status Code of third trip:", trip3Resp.StatusCode)
+		statusCode := trip3Resp.StatusCode
+		fmt.Println("Status Code of third trip:", statusCode)
+		switch statusCode {
+		// check if status is 404 or Status Not Found then image and tag not found stderr and exit 1
+		case 404:
+			fmt.Fprintln(os.Stderr, cfg.Name+":"+cfg.Tag+": not found")
+			os.Exit(1)
+		case 401:
+			// check if status is 401 or Status Unauthorized then doesnt exist or is private stderr and exit 1
+			fmt.Fprintln(os.Stderr, cfg.Repository, "doesn't exist or is a private repository")
+			os.Exit(1)
+		// any other status other than 200 then a message with status code and stderr and exit 1
+		case 200:
+			// fmt.Println("Success: Carry on to digest")
+		default:
+			fmt.Fprintln(os.Stderr, "Error due to", statusCode)
+			os.Exit(1)
+		}
 		// read docker-content-digest with Header.Get and print it
 		fmt.Println("Docker-Content-Digest", trip3Resp.Header.Get("docker-content-digest"))
 	// case --help
