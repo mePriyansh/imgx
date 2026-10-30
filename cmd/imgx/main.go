@@ -282,7 +282,6 @@ func main() {
 		}
 		// Print the body
 		fmt.Println("Body:", string(secBody))
-
 		// create an token variable
 		var tokVal TokenResponse
 		// decode body bytes into &variable and check error
@@ -294,6 +293,28 @@ func main() {
 		}
 		// else print the token
 		fmt.Println("Token:", tokVal.Token)
+		// build get request with request Url
+		trip3Req, trip3Err := http.NewRequest("GET", requestURL, nil)
+		if trip3Err != nil {
+			fmt.Fprintln(os.Stderr, "URL is malformed due to", trip3Err)
+			os.Exit(1)
+		}
+		// set authorization Bearer tokVal.Token
+		trip3Req.Header.Set("Authorization", "Bearer "+tokVal.Token)
+		// set accept : the four format names, comma-separated - OCI index, OCI manifest, Docker manifest list, Docker manifest
+		trip3Req.Header.Set("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json")
+		// send it through default client an error then stderr and msg naming registry and exit 1
+		trip3Resp, trip3RespErr := http.DefaultClient.Do(trip3Req)
+		if trip3RespErr != nil {
+			fmt.Fprintln(os.Stderr, "Cannot connect to", cfg.Registry, "Error:", trip3RespErr)
+			os.Exit(1)
+		}
+		// no error then defer body close
+		defer trip3Resp.Body.Close()
+		// print the status
+		fmt.Println("Status Code of third trip:", trip3Resp.StatusCode)
+		// read docker-content-digest with Header.Get and print it
+		fmt.Println("Docker-Content-Digest", trip3Resp.Header.Get("docker-content-digest"))
 	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
