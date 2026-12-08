@@ -317,6 +317,23 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Error due to", statusCode)
 			os.Exit(1)
 		}
+
+		// read the content-type header from trip3 response
+		contentVal := trip3Resp.Header.Get("content-type")
+		// switch on type
+		switch contentVal {
+		// index prints an index check line
+		case "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json":
+			fmt.Println("This is index case")
+		// manifest type prints a manifest check line
+		case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
+			fmt.Println("This is manifest line")
+		// default image-name: unsupported manifest type <the-type> stderr and exit 1
+		default:
+			fmt.Fprintln(os.Stderr, cfg.Image+":", "unsupported manifest type", contentVal)
+			os.Exit(1)
+		}
+
 		// read docker-content-digest with Header.Get and print it
 		fmt.Println("Docker-Content-Digest:", trip3Resp.Header.Get("docker-content-digest"))
 	// case --help
