@@ -371,9 +371,49 @@ func main() {
 				fmt.Fprintln(os.Stderr, cfg.Image+":", "no linux/amd64 manifest found")
 				os.Exit(1)
 			}
+
+			// Build trip 4's URL: `https://` + host + `/v2/` + repository + `/manifests/` + `digest`
+			digReqUrl := "https://" + cfg.Host + "/v2/" + cfg.Repository + "/manifests/" + digest
+			// Build a GET request with trip 4's URL
+			trip4Req, trip4Err := http.NewRequest("GET", digReqUrl, nil)
+			if trip4Err != nil {
+				fmt.Fprintln(os.Stderr, "URL is malformed due to", trip4Err)
+				os.Exit(1)
+			}
+			// Set `Authorization`: `Bearer` + space + `tokVal.Token`
+			trip4Req.Header.Set("Authorization", "Bearer "+tokVal.Token)
+			// Set `Accept`: the two manifest formats, comma-separated - OCI manifest and Docker manifest
+			trip4Req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
+			// Send `trip4Req` through the default client; on error, stderr naming registry and error, exit 1
+			trip4Resp, trip4RespErr := http.DefaultClient.Do(trip4Req)
+			if trip4RespErr != nil {
+				fmt.Fprintln(os.Stderr, "Cannot connect to", cfg.Registry, "Error:", trip4RespErr)
+				os.Exit(1)
+			}
+			// No error: `defer` closing `trip4Resp`'s body
+			defer trip4Resp.Body.Close()
+			// Switch on `trip4Resp`'s status code: `404` not found (stderr, exit 1)
+			digStatCode := trip4Resp.StatusCode
+			switch digStatCode {
+			case 404:
+				fmt.Fprintln(os.Stderr, cfg.Name+":"+cfg.Tag+": not found")
+				os.Exit(1)
+			case 401:
+				// check if status is 401 or Status Unauthorized then doesnt exist or is private stderr and exit 1
+				fmt.Fprintln(os.Stderr, cfg.Repository, "doesn't exist or is a private repository")
+				os.Exit(1)
+			// any other status other than 200 then a message with status code and stderr and exit 1
+			case 200:
+				// Success: Carry on to digest
+			default:
+				fmt.Fprintln(os.Stderr, "Error due to", digStatCode)
+				os.Exit(1)
+			}
+			// Print trip 4's status (`200`) and `docker-content-digest` from `trip4Resp`
+			fmt.Println("Status Code:", digStatCode)
+			fmt.Println("Digest:", trip4Resp.Header.Get("docker-content-digest"))
 			// else print the picked digest as check line
 			fmt.Println("Digest:", digest)
-
 		// manifest type prints a manifest check line
 		case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
 			fmt.Println("This is manifest line")
@@ -382,7 +422,6 @@ func main() {
 			fmt.Fprintln(os.Stderr, cfg.Image+":", "unsupported manifest type", contentVal)
 			os.Exit(1)
 		}
-
 		// read docker-content-digest with Header.Get and print it
 		fmt.Println("Docker-Content-Digest:", trip3Resp.Header.Get("docker-content-digest"))
 	// case --help
