@@ -24,6 +24,23 @@ type TokenResponse struct {
 	Token string `json:"token"`
 }
 
+// Struct to handle platform - os and architecture
+type Platform struct {
+	Os, Architecture string
+}
+
+// Struct to handle Entry - mediaType, Digest, Size and Platform
+type Entry struct {
+	MediaType, Digest string
+	Size              int64
+	Platform          Platform
+}
+
+// Struct to hanlde index - manifests[]
+type Index struct {
+	Manifests []Entry
+}
+
 // usage function taking writer - caller picks stderr or stdout
 func usage(writer io.Writer) {
 	fmt.Fprintln(writer, "A tool to analyze images without running docker daemon")
@@ -325,6 +342,38 @@ func main() {
 		// index prints an index check line
 		case "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json":
 			fmt.Println("This is index case")
+			// Read trip3 body
+			trip3Body, trip3BodErr := io.ReadAll(trip3Resp.Body)
+			// if error then stderr, exit 1
+			if trip3BodErr != nil {
+				fmt.Fprintln(os.Stderr, "Error in reading trip3 body", trip3BodErr)
+				os.Exit(1)
+			}
+			// decode JSON into index struct
+			var indexVal Index
+			indJsonErr := json.Unmarshal(trip3Body, &indexVal)
+			// if error then stderr and exit 1
+			if indJsonErr != nil {
+				fmt.Fprintln(os.Stderr, "Error in decoding JSON into index:", indJsonErr)
+				os.Exit(1)
+			}
+			// declare empty digest variable
+			var digest string
+			// loop of each index manifest, one entry at a time
+			for i := 0; i < len(indexVal.Manifests); i++ {
+				// is os linux and arch is amd64 then store entry's digest
+				if indexVal.Manifests[i].Platform.Os == "linux" && indexVal.Manifests[i].Platform.Architecture == "amd64" {
+					digest = indexVal.Manifests[i].Digest
+				}
+			}
+			// if digest is empty then print <image>: no linux/amd64 manifest found on stderr and exit 1
+			if digest == "" {
+				fmt.Fprintln(os.Stderr, cfg.Image+":", "no linux/amd64 manifest found")
+				os.Exit(1)
+			}
+			// else print the picked digest as check line
+			fmt.Println("Digest:", digest)
+
 		// manifest type prints a manifest check line
 		case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
 			fmt.Println("This is manifest line")
