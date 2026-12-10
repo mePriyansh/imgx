@@ -41,6 +41,12 @@ type Index struct {
 	Manifests []Entry
 }
 
+// Struct to handle manifest
+type Manifest struct {
+	Config Entry
+	Layers []Entry
+}
+
 // usage function taking writer - caller picks stderr or stdout
 func usage(writer io.Writer) {
 	fmt.Fprintln(writer, "A tool to analyze images without running docker daemon")
@@ -337,6 +343,8 @@ func main() {
 
 		// read the content-type header from trip3 response
 		contentVal := trip3Resp.Header.Get("content-type")
+		//declare one shared response variable of the HTTP response pointer type
+		var httpResponse *http.Response
 		// switch on type
 		switch contentVal {
 		// index prints an index check line
@@ -414,13 +422,40 @@ func main() {
 			fmt.Println("Digest:", trip4Resp.Header.Get("docker-content-digest"))
 			// else print the picked digest as check line
 			fmt.Println("Digest:", digest)
+			// assign `trip4Resp` to the shared response variable
+			httpResponse = trip4Resp
+
 		// manifest type prints a manifest check line
 		case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
 			fmt.Println("This is manifest line")
+			// assign `trip3Resp` to the shared response variable
+			httpResponse = trip3Resp
+
 		// default image-name: unsupported manifest type <the-type> stderr and exit 1
 		default:
 			fmt.Fprintln(os.Stderr, cfg.Image+":", "unsupported manifest type", contentVal)
 			os.Exit(1)
+		}
+		// read the shared response's body stream into bytes; on failure, stderr and exit 1
+		shareBod, shareErr := io.ReadAll(httpResponse.Body)
+		if shareErr != nil {
+			fmt.Fprintln(os.Stderr, "Error in reading response:", shareErr)
+			os.Exit(1)
+		}
+		// Declare a manifest struct variable and decode the body bytes into it; on failure, stderr and exit 1
+		var manifest Manifest
+		manifestErr := json.Unmarshal(shareBod, &manifest)
+		if manifestErr != nil {
+			fmt.Fprintln(os.Stderr, "Error in decoding the body bytes:", manifestErr)
+			os.Exit(1)
+		}
+		// Print `Config`'s digest from the decoded manifest struct | Decoded `Config`
+		fmt.Println("Config's Digest:", manifest.Config.Digest)
+		// Loop over the decoded manifest's `Layers` slice, one `Entry` at a time
+		for _, layerVal := range manifest.Layers {
+			//  Inside the loop: print each layer's `Digest` and `Size` | Layer `Entry` (`Digest`, `Size`)
+			fmt.Println("Layer's Digest:", layerVal.Digest)
+			fmt.Println("Layer's Size", layerVal.Size)
 		}
 		// read docker-content-digest with Header.Get and print it
 		fmt.Println("Docker-Content-Digest:", trip3Resp.Header.Get("docker-content-digest"))
