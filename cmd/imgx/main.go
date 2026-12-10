@@ -349,7 +349,6 @@ func main() {
 		switch contentVal {
 		// index prints an index check line
 		case "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json":
-			fmt.Println("This is index case")
 			// Read trip3 body
 			trip3Body, trip3BodErr := io.ReadAll(trip3Resp.Body)
 			// if error then stderr, exit 1
@@ -417,17 +416,11 @@ func main() {
 				fmt.Fprintln(os.Stderr, "Error due to", digStatCode)
 				os.Exit(1)
 			}
-			// Print trip 4's status (`200`) and `docker-content-digest` from `trip4Resp`
-			fmt.Println("Status Code:", digStatCode)
-			fmt.Println("Digest:", trip4Resp.Header.Get("docker-content-digest"))
-			// else print the picked digest as check line
-			fmt.Println("Digest:", digest)
 			// assign `trip4Resp` to the shared response variable
 			httpResponse = trip4Resp
 
 		// manifest type prints a manifest check line
 		case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
-			fmt.Println("This is manifest line")
 			// assign `trip3Resp` to the shared response variable
 			httpResponse = trip3Resp
 
@@ -449,16 +442,18 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Error in decoding the body bytes:", manifestErr)
 			os.Exit(1)
 		}
-		// Print `Config`'s digest from the decoded manifest struct | Decoded `Config`
-		fmt.Println("Config's Digest:", manifest.Config.Digest)
-		// Loop over the decoded manifest's `Layers` slice, one `Entry` at a time
-		for _, layerVal := range manifest.Layers {
-			//  Inside the loop: print each layer's `Digest` and `Size` | Layer `Entry` (`Digest`, `Size`)
-			fmt.Println("Layer's Digest:", layerVal.Digest)
-			fmt.Println("Layer's Size", layerVal.Size)
-		}
 		// read docker-content-digest with Header.Get and print it
 		fmt.Println("Docker-Content-Digest:", trip3Resp.Header.Get("docker-content-digest"))
+		// Manifest docker-content-digest
+		fmt.Println("Manifest Docker-Content-Digest:", httpResponse.Header.Get("docker-content-digest"))
+		// Print `Config`'s digest from the decoded manifest struct | Decoded `Config`
+		fmt.Println("Config Digest:", manifest.Config.Digest)
+		// Loop over the decoded manifest's `Layers` slice, one `Entry` at a time
+		for layerIndex, layerVal := range manifest.Layers {
+			//  Inside the loop: print each layer's `Digest` and `Size` | Layer `Entry` (`Digest`, `Size`)
+			fmt.Println("Layer", layerIndex+1, "Digest:", layerVal.Digest)
+			fmt.Println("Layer", layerIndex+1, "Size:", layerVal.Size)
+		}
 	// case --help
 	case "--help":
 		// to use usage as stdout and act as help and exit 0
