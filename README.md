@@ -117,7 +117,7 @@ The token is never printed.
 ## Errors
 
 
-Every error goes to stderr and exits 1:
+Every error goes to stderr and exits 1 (unknown or malformed flags exit 2 from Go's flag parser):
 
 | Command | Why it fails |
 |---|---|
@@ -126,6 +126,7 @@ Every error goes to stderr and exits 1:
 | `imgx analyze` | No image |
 | `imgx analyze --max-size 500MB` | A flag where the image should be |
 | `imgx analyze python:3.12 extra` | A word after the image that is not a flag - named |
+| `imgx analyze alpine --bogus` | Unknown flag (stderr, exit 2) |
 | `imgx analyze alpine --max-size lots` | A size it cannot read |
 | `imgx analyze alpine:no-such-tag-xyz` | The tag does not exist - `alpine:no-such-tag-xyz: not found` |
 | `imgx analyze nosuchuser-xyz/nosuchrepo` | The repository does not exist, or is private - Docker Hub answers the same for both, so imgx says so |
